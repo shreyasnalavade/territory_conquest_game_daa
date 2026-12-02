@@ -1,0 +1,16 @@
+{
+  "name": "territory-conquest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "npm run backend:build && npm run backend:test",
+    "backend:configure": "cmake -S . -B build",
+    "backend:build": "cmake -S . -B build && cmake --build build --config Release",
+    "backend:test": "ctest --test-dir build -C Release --output-on-failure"
+  },
+  "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1", "lucide-react": "^0.468.0" },
+  "devDependencies": { "@vitejs/plugin-react": "^4.3.4", "vite": "^6.0.5" }
+}

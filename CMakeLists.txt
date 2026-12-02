@@ -1,0 +1,36 @@
+cmake_minimum_required(VERSION 3.16)
+project(territory_conquest LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(territory_core backend/game.cpp)
+target_include_directories(territory_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/backend)
+
+include(CheckCXXSourceCompiles)
+find_package(Threads QUIET)
+if(Threads_FOUND)
+  set(CMAKE_REQUIRED_LIBRARIES Threads::Threads)
+endif()
+check_cxx_source_compiles("#include <mutex>\n#include <thread>\nint main(){std::mutex m;std::thread t([]{});t.join();}" TERRITORY_HAS_STD_THREADS)
+unset(CMAKE_REQUIRED_LIBRARIES)
+
+if(TERRITORY_HAS_STD_THREADS AND Threads_FOUND)
+  target_compile_definitions(territory_core PUBLIC TERRITORY_HAS_THREADS)
+  target_link_libraries(territory_core PUBLIC Threads::Threads)
+  add_executable(territory_server backend/main.cpp)
+else()
+  message(WARNING "This compiler lacks standard thread support; building the single-thread HTTP fallback. Use a modern threaded C++ compiler to use cpp-httplib.")
+  add_executable(territory_server backend/main_fallback.cpp)
+endif()
+target_link_libraries(territory_server PRIVATE territory_core)
+
+if(WIN32)
+  target_link_libraries(territory_server PRIVATE ws2_32)
+endif()
+
+enable_testing()
+add_executable(territory_tests backend/game_tests.cpp)
+target_link_libraries(territory_tests PRIVATE territory_core)
+add_test(NAME territory_game_logic COMMAND territory_tests)
